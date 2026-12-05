@@ -61,7 +61,8 @@ const config = {
     ACCESS_TOKEN_EXPIRY : process.env.ACCESS_TOKEN_EXPIRY,
     REFRESH_TOKEN_EXPIRY : process.env.REFRESH_TOKEN_EXPIRY,
     CORS_ORIGIN : process.env.CORS_ORIGIN,
-    GOOGLE_GENAI_API_KEY : process.env.GOOGLE_GENAI_API_KEY
+    GOOGLE_GENAI_API_KEY : process.env.GOOGLE_GENAI_API_KEY,
+    NODE_ENV : process.env.NODE_ENV || "development"
 }
 
 export default Object.freeze(config)

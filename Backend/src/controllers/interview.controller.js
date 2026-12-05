@@ -61,7 +61,7 @@ const getInterviewReportById = asyncHandler(async (req, res) => {
     const { interviewId } = req.params
 
     if (!mongoose.isValidObjectId(interviewId)) {
-        throw new ApiError(404, "Invalid interview ID")
+        throw new ApiError(400, "Invalid interview ID")
     }
 
     const interviewReportFound = await InterviewReport.findOne({ _id: interviewId, user: req.user._id })

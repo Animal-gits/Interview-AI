@@ -56,19 +56,19 @@ const generatePdfFromHTML= async (htmlContent) => {
     const browser = await puppeteer.launch({
         pipe: true   // added — avoids reading Chrome's stdout for the WS endpoint
     })
-    const page = await browser.newPage()
-    await page.setContent(htmlContent , {waitUntil : "networkidle0"})
+    try {
+        const page = await browser.newPage()
+        await page.setContent(htmlContent , {waitUntil : "networkidle0"})
 
-    const pdfBuffer = await page.pdf({format : "A4" , margin : {
-        top : "20mm",
-        bottom : "20mm",
-        left : "15mm",
-        right : "15mm"
-    }})
-
-    await browser.close()
-
-    return pdfBuffer
+        return await page.pdf({format : "A4" , margin : {
+            top : "20mm",
+            bottom : "20mm",
+            left : "15mm",
+            right : "15mm"
+        }})
+    } finally {
+        await browser.close()
+    }
 }
 
 const generateResumePdf = async ({resume , selfDescription , jobDescription}) => {

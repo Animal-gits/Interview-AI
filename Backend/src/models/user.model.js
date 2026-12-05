@@ -3,7 +3,7 @@ import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken";
 import env from "../config/env.js"
 
-const userSchema = await Schema({
+const userSchema = new Schema({
     username : {
         type : String,
         required : true,
@@ -21,7 +21,7 @@ const userSchema = await Schema({
     refreshToken : {
         type : String
     }
-} , {TimeRanges : true})
+} , {timestamps : true})
 
 userSchema.pre("save" , async function (next) {
     const user = this
@@ -42,18 +42,16 @@ userSchema.methods.generateAccessToken = async function () {
     return jwt.sign({
         _id : user._id,
         username : user.username,
-        password : user.password
     } , env.ACCESS_TOKEN_SECRET , {
         expiresIn : env.ACCESS_TOKEN_EXPIRY
     })
 }
 
-userSchema.methods.generateRefreshToken = async function (password) {
+userSchema.methods.generateRefreshToken = async function () {
     const user = this
     return jwt.sign({
         _id : user._id,
         username : user.username,
-        password : user.password,
     } , env.REFRESH_TOKEN_SECRET , {
         expiresIn: env.REFRESH_TOKEN_EXPIRY
     })

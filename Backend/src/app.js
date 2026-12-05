@@ -3,6 +3,7 @@ import morgan from "morgan"
 import cookieParser from "cookie-parser"
 import env from "./config/env.js"
 import cors from "cors"
+import { errorHandler } from "./middlewares/errorHandler.middleware.js"
 
 const app = express()
 
@@ -23,7 +24,7 @@ app.use(cookieParser())
 
 
 //routes imports
-import AuthRouter from "../src/routes/auth.routes.js"
+import AuthRouter from "./routes/auth.routes.js"
 import InterviewRouter from "./routes/interview.routes.js"
 
 
@@ -31,5 +32,6 @@ import InterviewRouter from "./routes/interview.routes.js"
 app.use('/api/v1/auth' , AuthRouter)
 app.use('/api/v1/interview' , InterviewRouter)
 //error middleware
+app.use(errorHandler)
 
 export default app
