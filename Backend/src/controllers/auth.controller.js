@@ -11,13 +11,13 @@ const registerUser = asyncHandler(async(req , res) => {
     const {username , email , password} = req.body
 
     if(!username || username.trim() === ""){
-        throw new ApiError(401 , "Enter the username")
+        throw new ApiError(400 , "Enter the username")
     }
     if(!email || email.trim() === ""){
-        throw new ApiError(401 , "Enter the email")
+        throw new ApiError(400 , "Enter the email")
     }
     if(!password || password.trim() === ""){
-        throw new ApiError(401 , "Enter the password")
+        throw new ApiError(400 , "Enter the password")
     }
 
     const isUserExists = await User.findOne({
@@ -25,11 +25,11 @@ const registerUser = asyncHandler(async(req , res) => {
     })
 
     if(isUserExists){
-        throw new ApiError(400 , "USeralready exists")
+        throw new ApiError(409 , "User already exists")
     }
 
     const user = await User.create({
-        username , 
+        username ,
         email,
         password,
     })
@@ -49,7 +49,7 @@ const registerUser = asyncHandler(async(req , res) => {
 
 
     if(!registeredUser){
-        throw new ApiError(401 , "Error occured in registering your acccount")
+        throw new ApiError(500 , "Error occured in registering your account")
     }else{
         return res
             .cookie("accessToken" , accessToken , cookieOptions)
@@ -66,29 +66,29 @@ const loginUser = asyncHandler(async (req, res) => {
     const {email , password} = req.body
 
     if(!email || email.trim() === ""){
-        throw new ApiError(401 , "Enter the email")
+        throw new ApiError(400 , "Enter the email")
     }
     if(!password || password.trim() === ""){
-        throw new ApiError(401 , "Enter the password")
+        throw new ApiError(400 , "Enter the password")
     }
 
     const user = await User.findOne({email})
 
     if(!user){
-        throw new ApiError(404 , "User not found")
+        throw new ApiError(401 , "Invalid email or password")
     }
 
     const isPasswordCorrect = await user.matchPassword(password)
 
     if(!isPasswordCorrect){
-        throw new ApiError(404 , "User not found")
+        throw new ApiError(401 , "Invalid email or password")
     }
 
     const accessToken = await generateAccessToken(user._id)
     const refreshToken = await generateRefreshToken(user._id)
 
     const loggedInUser = await User.findByIdAndUpdate(
-        user._id , 
+        user._id ,
         {
             $set : {
                 refreshToken : refreshToken
@@ -99,7 +99,7 @@ const loginUser = asyncHandler(async (req, res) => {
 
 
     if(!loggedInUser){
-        throw new ApiError(404 , "Failed to log in User")
+        throw new ApiError(500 , "Failed to log in User")
     }else{
         return res
             .status(200)
@@ -112,7 +112,7 @@ const loginUser = asyncHandler(async (req, res) => {
 })
 
 const logoutUser = asyncHandler(async (req, res) => {
-    const loggedOutUser = await User.findByIdAndUpdate( 
+    const loggedOutUser = await User.findByIdAndUpdate(
     req.user._id
     , {
         $unset : {
@@ -122,7 +122,7 @@ const logoutUser = asyncHandler(async (req, res) => {
 
 
     if(!loggedOutUser){
-        throw new ApiError(401 , "User log out processs failed")
+        throw new ApiError(500 , "User log out process failed")
     }else{
         return res
                 .clearCookie("accessToken" , cookieOptions)
@@ -135,55 +135,58 @@ const logoutUser = asyncHandler(async (req, res) => {
 })
 
 const refreshAccessToken = asyncHandler(async (req , res) => {
-    // console.log(req.body.refreshToken , "111111111")
-    console.log(req.cookies?.refreshToken , "222222222")
     const incomingRefreshToken = req.cookies?.refreshToken
-    try {
-        const decoded = jwt.verify(
-            incomingRefreshToken , env.REFRESH_TOKEN_SECRET
-        )
-        if(!decoded){
-            throw new ApiError(404 , 'Not Authorized . Token not found!')
-        }
 
-        const user = await User.findById(decoded._id).select("-password")
-        console.log("User in refreshToken controller:" , user)
-        if(!user){
-            throw new ApiError(404 , "Not Authorized . Token not found!")
-        }
-        console.log("----------")
-        if(incomingRefreshToken !== user.refreshToken){
-            throw new ApiError(404 , "Not Authorized . Token not found!")
-        }
-
-        const accessToken = await generateAccessToken(user._id)
-        const newRefreshToken = await generateRefreshToken(user._id)
-
-        const newUser = await User.findByIdAndUpdate(
-            user._id,
-            {
-                $set : {
-                    refreshToken : newRefreshToken
-                }
-            },
-            {new : true}
-        ).select("-password -refreshToken")
-
-        return res
-            .status(200)
-            .cookie("accessToken" , accessToken  , cookieOptions )
-            .cookie("refreshToken" , newRefreshToken  , cookieOptions )
-            .json(
-                new ApiResponse(200 , newUser , "Access Token refreshed succcessfully")
-            )
-    } catch (error) {
-        throw new ApiError(404, "Not Authorized" || error.message)
+    if(!incomingRefreshToken){
+        throw new ApiError(401 , "Not Authorized . Refresh token not found!")
     }
+
+    let decoded
+    try {
+        decoded = jwt.verify(incomingRefreshToken , env.REFRESH_TOKEN_SECRET)
+    } catch (error) {
+        throw new ApiError(401 , "Not Authorized . Invalid or expired refresh token")
+    }
+
+    const user = await User.findById(decoded._id)
+    if(!user || incomingRefreshToken !== user.refreshToken){
+        throw new ApiError(401 , "Not Authorized . Refresh token is invalid or has been used")
+    }
+
+    const accessToken = await generateAccessToken(user._id)
+    const newRefreshToken = await generateRefreshToken(user._id)
+
+    const newUser = await User.findByIdAndUpdate(
+        user._id,
+        {
+            $set : {
+                refreshToken : newRefreshToken
+            }
+        },
+        {new : true}
+    ).select("-password -refreshToken")
+
+    return res
+        .status(200)
+        .cookie("accessToken" , accessToken  , cookieOptions )
+        .cookie("refreshToken" , newRefreshToken  , cookieOptions )
+        .json(
+            new ApiResponse(200 , newUser , "Access Token refreshed successfully")
+        )
+})
+
+const getCurrentUser = asyncHandler(async (req , res) => {
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(200 , req.user , "Current user fetched successfully")
+        )
 })
 
 export {
     loginUser,
     registerUser,
     logoutUser,
-    refreshAccessToken
+    refreshAccessToken,
+    getCurrentUser
 }
